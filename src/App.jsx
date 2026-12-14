@@ -1,0 +1,348 @@
+import { useState, useRef } from 'react';
+import {
+  Sparkles,
+  Copy,
+  Check,
+  Trash2,
+  AlertCircle,
+  Loader2,
+  BookOpen,
+  Zap,
+  Layers,
+} from 'lucide-react';
+import ExplanationFormatter from './components/ExplanationFormatter.jsx';
+
+const MODES = [
+  {
+    id: 'simple',
+    label: 'Simple',
+    description: 'Everyday words & analogies',
+    icon: Zap,
+  },
+  {
+    id: 'beginner',
+    label: 'Beginner',
+    description: 'Step-by-step with key terms',
+    icon: BookOpen,
+  },
+  {
+    id: 'detailed',
+    label: 'Detailed',
+    description: 'Deep, structured breakdown',
+    icon: Layers,
+  },
+];
+
+const SAMPLE_TEXT =
+  'Quantum entanglement is a physical phenomenon that occurs when a group of particles are generated, interact, or share spatial proximity in a way such that the quantum state of each particle of the group cannot be described independently of the state of the others, including when the particles are separated by a large distance.';
+
+export default function App() {
+  const [inputText, setInputText] = useState('');
+  const [mode, setMode] = useState('simple');
+  const [explanation, setExplanation] = useState('');
+  const [explainedMode, setExplainedMode] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const textareaRef = useRef(null);
+
+  const handleExplain = async () => {
+    const trimmed = inputText.trim();
+    if (!trimmed || isLoading) return;
+
+    setIsLoading(true);
+    setError('');
+    setCopied(false);
+
+    try {
+      const response = await fetch('/api/explain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: trimmed, mode }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Something went wrong. Please try again.');
+      }
+
+      setExplanation(data.explanation);
+      setExplainedMode(data.mode || mode);
+    } catch (err) {
+      setError(
+        err.message === 'Failed to fetch'
+          ? 'Unable to reach the server. Make sure the backend is running.'
+          : err.message
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleClear = () => {
+    setInputText('');
+    setExplanation('');
+    setExplainedMode('');
+    setError('');
+    setCopied(false);
+    textareaRef.current?.focus();
+  };
+
+  const handleCopy = async () => {
+    if (!explanation) return;
+    try {
+      await navigator.clipboard.writeText(explanation);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError('Could not copy to clipboard. Please copy the text manually.');
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      handleExplain();
+    }
+  };
+
+  const activeModeLabel =
+    MODES.find((m) => m.id === explainedMode)?.label || 'Explanation';
+
+  return (
+    <div className="relative min-h-screen bg-white text-slate-900 overflow-x-hidden">
+      {/* Subtle ambient blue & purple background accents */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[480px] overflow-hidden"
+      >
+        <div className="absolute left-1/2 top-[-140px] h-[380px] w-[680px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-blue-100/70 via-indigo-100/60 to-purple-100/70 blur-3xl" />
+      </div>
+
+      {/* Minimal Header */}
+      <header className="mx-auto flex max-w-4xl items-center justify-between px-4 py-5 sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 text-white shadow-sm shadow-indigo-500/20">
+            <Sparkles className="h-4.5 w-4.5" />
+          </div>
+          <span className="text-base font-semibold tracking-tight text-slate-900">
+            SnapExplain <span className="text-indigo-600">AI</span>
+          </span>
+        </div>
+
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50/80 px-3 py-1 text-xs font-medium text-slate-600">
+          <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+          Powered by Gemini
+        </span>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-3xl px-4 pt-6 pb-20 sm:px-6 sm:pt-10">
+        {/* Hero */}
+        <section className="text-center mb-8 sm:mb-10">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+            Complex ideas.{' '}
+            <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              Made simple.
+            </span>
+          </h1>
+          <p className="mt-3 text-base text-slate-500 sm:text-lg">
+            Paste anything. Understand everything.
+          </p>
+        </section>
+
+        {/* Input Card */}
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm shadow-slate-200/50 transition-shadow focus-within:border-indigo-300 focus-within:shadow-md focus-within:shadow-indigo-100/60 sm:p-6">
+          <div className="flex items-center justify-between mb-2.5">
+            <label
+              htmlFor="source-text"
+              className="text-xs font-semibold uppercase tracking-wider text-slate-400"
+            >
+              Source Text
+            </label>
+            {!inputText && (
+              <button
+                type="button"
+                onClick={() => {
+                  setInputText(SAMPLE_TEXT);
+                  setError('');
+                }}
+                className="text-xs font-medium text-indigo-600 hover:text-indigo-700 transition-colors cursor-pointer"
+              >
+                Try an example
+              </button>
+            )}
+          </div>
+
+          <textarea
+            ref={textareaRef}
+            id="source-text"
+            rows={6}
+            value={inputText}
+            onChange={(e) => {
+              setInputText(e.target.value);
+              if (error) setError('');
+            }}
+            onKeyDown={handleKeyDown}
+            placeholder="Paste an article excerpt, legal clause, scientific paper, code concept, or anything confusing..."
+            className="w-full resize-y rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 text-[15px] leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-indigo-200 focus:bg-white focus:outline-none transition-colors sm:p-4"
+          />
+
+          {/* Mode Selector */}
+          <div className="mt-4">
+            <span className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Explanation Mode
+            </span>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {MODES.map((item) => {
+                const Icon = item.icon;
+                const isSelected = mode === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setMode(item.id)}
+                    aria-pressed={isSelected}
+                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-indigo-500 bg-gradient-to-br from-blue-50/80 to-purple-50/80 shadow-xs'
+                        : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                    }`}
+                  >
+                    <div
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                        isSelected
+                          ? 'bg-gradient-to-br from-blue-600 to-purple-600 text-white'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </div>
+                    <div>
+                      <div
+                        className={`text-sm font-semibold ${
+                          isSelected ? 'text-indigo-950' : 'text-slate-800'
+                        }`}
+                      >
+                        {item.label}
+                      </div>
+                      <div className="text-xs text-slate-500 leading-snug">
+                        {item.description}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Action Bar */}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+            <span className="text-xs text-slate-400">
+              {inputText.length.toLocaleString()} characters
+              <span className="hidden sm:inline"> · Press Ctrl+Enter to explain</span>
+            </span>
+
+            <div className="flex items-center gap-2.5 ml-auto">
+              <button
+                type="button"
+                onClick={handleClear}
+                disabled={!inputText && !explanation && !error}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+                Clear
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExplain}
+                disabled={!inputText.trim() || isLoading}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-500/25 transition-all hover:from-blue-700 hover:to-purple-700 hover:shadow-md hover:shadow-indigo-500/30 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Explaining...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" />
+                    Explain
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Error Alert */}
+        {error && (
+          <div
+            role="alert"
+            className="mt-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50/80 p-4 text-sm text-red-700 animate-fade-slide-up"
+          >
+            <AlertCircle className="h-5 w-5 shrink-0 text-red-500 mt-0.5" />
+            <div className="flex-1">{error}</div>
+          </div>
+        )}
+
+        {/* Loading Skeleton */}
+        {isLoading && (
+          <section
+            aria-label="Generating explanation"
+            className="mt-6 rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm sm:p-6 animate-fade-slide-up"
+          >
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="h-2.5 w-2.5 rounded-full bg-indigo-500 animate-pulse" />
+              <span className="text-sm font-medium text-indigo-700">
+                Crafting a {mode} explanation...
+              </span>
+            </div>
+            <div className="space-y-3">
+              <div className="h-4 w-11/12 rounded-md animate-shimmer" />
+              <div className="h-4 w-full rounded-md animate-shimmer" />
+              <div className="h-4 w-4/5 rounded-md animate-shimmer" />
+              <div className="h-4 w-9/12 rounded-md animate-shimmer" />
+            </div>
+          </section>
+        )}
+
+        {/* Output Card */}
+        {!isLoading && explanation && (
+          <section className="mt-6 rounded-2xl border border-indigo-100 bg-gradient-to-b from-white to-slate-50/40 p-5 shadow-sm shadow-indigo-100/40 sm:p-6 animate-fade-slide-up">
+            <div className="flex items-center justify-between gap-3 pb-3.5 mb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-blue-50 to-purple-50 border border-indigo-200/70 px-3 py-1 text-xs font-semibold text-indigo-700">
+                  <Sparkles className="h-3 w-3" />
+                  {activeModeLabel} Mode
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-all hover:border-indigo-200 hover:text-indigo-700 cursor-pointer"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <ExplanationFormatter content={explanation} />
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
