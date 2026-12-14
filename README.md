@@ -36,7 +36,8 @@ Copy `.env.example` to `.env` (if not already present) and add your Gemini API k
 
 ```env
 GEMINI_API_KEY=your_actual_gemini_api_key
-PORT=3001
+PORT=3050
+VITE_PORT=5180
 GEMINI_MODEL=gemini-2.5-flash
 ```
 
@@ -48,7 +49,7 @@ You can get an API key from [Google AI Studio](https://aistudio.google.com/apike
 npm run dev
 ```
 
-This starts both the Express backend (`http://localhost:3001`) and the Vite React frontend (`http://localhost:5173`). Open `http://localhost:5173` in your browser.
+This starts both the Express backend (`http://localhost:3050`) and the Vite React frontend (`http://localhost:5180`). Open `http://localhost:5180` in your browser.
 
 ### 4. Production build
 
