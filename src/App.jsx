@@ -33,8 +33,20 @@ const MODES = [
   },
 ];
 
-const SAMPLE_TEXT =
-  'Quantum entanglement is a physical phenomenon that occurs when a group of particles are generated, interact, or share spatial proximity in a way such that the quantum state of each particle of the group cannot be described independently of the state of the others, including when the particles are separated by a large distance.';
+const EXAMPLES = [
+  {
+    title: 'Artificial Intelligence',
+    text: 'Modern artificial intelligence relies on deep neural networks trained through backpropagation and stochastic gradient descent, adjusting billions of weighted parameters across transformer attention layers to approximate high-dimensional probability distributions over sequential tokens and generalize across unseen patterns.',
+  },
+  {
+    title: 'Blockchain',
+    text: 'A blockchain is a cryptographically linked, append-only distributed ledger in which decentralized nodes reach Byzantine fault-tolerant consensus—typically via proof-of-work or proof-of-stake—to validate state transitions and prevent double-spending without relying on a central trusted intermediary.',
+  },
+  {
+    title: 'Cloud Computing',
+    text: 'Cloud computing abstracts physical compute, storage, and networking hardware into elastic, multi-tenant virtualized infrastructure orchestrated by hypervisors and container schedulers, enabling on-demand horizontal scaling, fault isolation, and metered resource allocation across geographically distributed data centers.',
+  },
+];
 
 export default function App() {
   const [inputText, setInputText] = useState('');
@@ -154,25 +166,13 @@ export default function App() {
 
         {/* Input Card */}
         <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm shadow-slate-200/50 transition-shadow focus-within:border-indigo-300 focus-within:shadow-md focus-within:shadow-indigo-100/60 sm:p-6">
-          <div className="flex items-center justify-between mb-2.5">
+          <div className="mb-2.5">
             <label
               htmlFor="source-text"
               className="text-xs font-semibold uppercase tracking-wider text-slate-400"
             >
               Source Text
             </label>
-            {!inputText && (
-              <button
-                type="button"
-                onClick={() => {
-                  setInputText(SAMPLE_TEXT);
-                  setError('');
-                }}
-                className="text-xs font-medium text-indigo-600 hover:text-indigo-700 transition-colors cursor-pointer"
-              >
-                Try an example
-              </button>
-            )}
           </div>
 
           <textarea
@@ -188,6 +188,26 @@ export default function App() {
             placeholder="Paste an article excerpt, legal clause, scientific paper, code concept, or anything confusing..."
             className="w-full resize-y rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 text-[15px] leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-indigo-200 focus:bg-white focus:outline-none transition-colors sm:p-4"
           />
+
+          {/* Try an Example */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-slate-400">
+              Try an Example:
+            </span>
+            {EXAMPLES.map((example) => (
+              <button
+                key={example.title}
+                type="button"
+                onClick={() => {
+                  setInputText(example.text);
+                  setError('');
+                }}
+                className="rounded-full border border-slate-200/80 bg-slate-50/70 px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-700 cursor-pointer"
+              >
+                {example.title}
+              </button>
+            ))}
+          </div>
 
           {/* Mode Selector */}
           <div className="mt-4">
