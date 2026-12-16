@@ -122,6 +122,16 @@ export default function App() {
   const activeModeLabel =
     MODES.find((m) => m.id === explainedMode)?.label || 'Explanation';
 
+  const trimmedInput = inputText.trim();
+  const wordCount = trimmedInput ? trimmedInput.split(/\s+/).length : 0;
+  const charCount = inputText.length;
+  const readingTimeLabel =
+    wordCount === 0
+      ? '0 sec read'
+      : wordCount < 200
+        ? `${Math.max(1, Math.ceil((wordCount / 200) * 60))} sec read`
+        : `${Math.ceil(wordCount / 200)} min read`;
+
   return (
     <div className="relative min-h-screen bg-white text-slate-900 overflow-x-hidden">
       {/* Subtle ambient blue & purple background accents */}
@@ -188,6 +198,23 @@ export default function App() {
             placeholder="Paste an article excerpt, legal clause, scientific paper, code concept, or anything confusing..."
             className="w-full resize-y rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 text-[15px] leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-indigo-200 focus:bg-white focus:outline-none transition-colors sm:p-4"
           />
+
+          {/* Text Statistics */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+            <span>
+              <strong className="font-medium text-slate-600">{wordCount.toLocaleString()}</strong>{' '}
+              {wordCount === 1 ? 'word' : 'words'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              <strong className="font-medium text-slate-600">{charCount.toLocaleString()}</strong>{' '}
+              {charCount === 1 ? 'character' : 'characters'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              <strong className="font-medium text-slate-600">{readingTimeLabel}</strong>
+            </span>
+          </div>
 
           {/* Try an Example */}
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -259,9 +286,8 @@ export default function App() {
 
           {/* Action Bar */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
-            <span className="text-xs text-slate-400">
-              {inputText.length.toLocaleString()} characters
-              <span className="hidden sm:inline"> · Press Ctrl+Enter to explain</span>
+            <span className="hidden text-xs text-slate-400 sm:inline">
+              Press Ctrl+Enter to explain
             </span>
 
             <div className="flex items-center gap-2.5 ml-auto">
