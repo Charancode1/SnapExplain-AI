@@ -9,6 +9,10 @@ import {
   BookOpen,
   Zap,
   Layers,
+  History,
+  ChevronDown,
+  ChevronUp,
+  X,
 } from 'lucide-react';
 import ExplanationFormatter from './components/ExplanationFormatter.jsx';
 
@@ -48,6 +52,37 @@ const EXAMPLES = [
   },
 ];
 
+const HISTORY_STORAGE_KEY = 'snapexplain_recent_explanations';
+const MAX_HISTORY_ITEMS = 5;
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item) =>
+          item &&
+          typeof item.id === 'string' &&
+          typeof item.originalText === 'string' &&
+          typeof item.explanation === 'string'
+      )
+      .slice(0, MAX_HISTORY_ITEMS);
+  } catch {
+    return [];
+  }
+}
+
+function persistHistory(items) {
+  try {
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota or privacy mode errors
+  }
+}
+
 export default function App() {
   const [inputText, setInputText] = useState('');
   const [mode, setMode] = useState('simple');
@@ -56,6 +91,8 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [history, setHistory] = useState(() => loadHistory());
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const textareaRef = useRef(null);
 
   const handleExplain = async () => {
@@ -79,8 +116,22 @@ export default function App() {
         throw new Error(data.error || 'Something went wrong. Please try again.');
       }
 
+      const resolvedMode = data.mode || mode;
       setExplanation(data.explanation);
-      setExplainedMode(data.mode || mode);
+      setExplainedMode(resolvedMode);
+
+      const newEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        originalText: trimmed,
+        explanation: data.explanation,
+        mode: resolvedMode,
+        createdAt: Date.now(),
+      };
+      setHistory((prev) => {
+        const next = [newEntry, ...prev].slice(0, MAX_HISTORY_ITEMS);
+        persistHistory(next);
+        return next;
+      });
     } catch (err) {
       setError(
         err.message === 'Failed to fetch'
@@ -110,6 +161,26 @@ export default function App() {
     } catch {
       setError('Could not copy to clipboard. Please copy the text manually.');
     }
+  };
+
+  const handleRestoreHistory = (item) => {
+    setInputText(item.originalText);
+    if (MODES.some((m) => m.id === item.mode)) {
+      setMode(item.mode);
+    }
+    setExplanation(item.explanation);
+    setExplainedMode(item.mode || 'simple');
+    setError('');
+    setCopied(false);
+  };
+
+  const handleDeleteHistory = (e, id) => {
+    e.stopPropagation();
+    setHistory((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      persistHistory(next);
+      return next;
+    });
   };
 
   const handleKeyDown = (e) => {
@@ -386,6 +457,80 @@ export default function App() {
             </div>
 
             <ExplanationFormatter content={explanation} />
+          </section>
+        )}
+
+        {/* Recent Explanations */}
+        {history.length > 0 && (
+          <section className="mt-6 rounded-2xl border border-slate-200/90 bg-white shadow-sm shadow-slate-200/40">
+            <button
+              type="button"
+              onClick={() => setIsHistoryOpen((prev) => !prev)}
+              aria-expanded={isHistoryOpen}
+              className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-slate-50/70 rounded-2xl sm:px-6 cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <History className="h-4 w-4 text-indigo-600" />
+                <span className="text-sm font-semibold text-slate-800">
+                  Recent Explanations
+                </span>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                  {history.length}
+                </span>
+              </div>
+              {isHistoryOpen ? (
+                <ChevronUp className="h-4 w-4 text-slate-400" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-slate-400" />
+              )}
+            </button>
+
+            {isHistoryOpen && (
+              <div className="border-t border-slate-100 divide-y divide-slate-100 px-4 py-2 sm:px-6 animate-fade-slide-up">
+                {history.map((item) => {
+                  const modeLabel =
+                    MODES.find((m) => m.id === item.mode)?.label || 'Simple';
+                  return (
+                    <div
+                      key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleRestoreHistory(item)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleRestoreHistory(item);
+                        }
+                      }}
+                      className="group flex items-start justify-between gap-3 py-3.5 text-left transition-colors hover:bg-slate-50/60 -mx-2 px-2 rounded-xl cursor-pointer"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                            {modeLabel}
+                          </span>
+                        </div>
+                        <p className="text-xs font-medium text-slate-500 line-clamp-2">
+                          {item.originalText}
+                        </p>
+                        <p className="text-sm text-slate-700 line-clamp-2">
+                          {item.explanation}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteHistory(e, item.id)}
+                        aria-label="Delete explanation from history"
+                        className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
         )}
       </main>
