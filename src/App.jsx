@@ -14,6 +14,7 @@ import {
   ChevronUp,
   X,
   Download,
+  RefreshCw,
 } from 'lucide-react';
 import ExplanationFormatter from './components/ExplanationFormatter.jsx';
 
@@ -463,7 +464,17 @@ export default function App() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExplain}
+                  disabled={isLoading || !inputText.trim()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-all hover:border-indigo-200 hover:text-indigo-700 disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+                  <span>Regenerate</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={handleDownloadTxt}
